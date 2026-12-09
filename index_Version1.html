@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17212b">
+  <title>DieselLog — VTC Driver Suite</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10171e;
+      --panel: #19232d;
+      --panel-2: #202d38;
+      --line: #33424e;
+      --text: #edf2f5;
+      --muted: #9eacb7;
+      --accent: #f4a62a;
+      --green: #59c28a;
+      --red: #e87979;
+      --blue: #70b7e8;
+      --radius: 14px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-header {
+      position: sticky; top: 0; z-index: 5; background: #17212b;
+      border-bottom: 1px solid var(--line); padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center; width: 40px; height: 40px;
+      border-radius: 12px; color: #17212b; background: var(--accent); font-weight: 900;
+    }
+    .brand h1 { font-size: 1.1rem; margin: 0; }
+    .brand small { display: block; color: var(--muted); font-size: .73rem; }
+    .role-control { display: flex; align-items: center; gap: 8px; }
+    .role-control label { color: var(--muted); font-size: .78rem; }
+    .role-control select { width: auto; min-width: 130px; }
+    .layout { max-width: 1200px; margin: auto; padding: 18px 14px 90px; }
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px;
+      scrollbar-width: thin;
+    }
+    .tab {
+      flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel);
+      color: var(--muted); border-radius: 999px; padding: 9px 14px;
+    }
+    .tab.active { color: #17212b; background: var(--accent); border-color: var(--accent); font-weight: 750; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-title { margin: 10px 0 16px; }
+    .page-title h2 { margin: 0 0 4px; font-size: 1.45rem; }
+    .page-title p { margin: 0; color: var(--muted); }
+    .grid { display: grid; gap: 14px; }
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px; min-width: 0;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 1.02rem; }
+    .card p { color: var(--muted); }
+    .stat { font-size: 1.7rem; font-weight: 800; margin: 4px 0; }
+    .stat-label { color: var(--muted); font-size: .82rem; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    .field label { color: var(--muted); font-size: .83rem; }
+    input, select, textarea {
+      width: 100%; color: var(--text); background: #111a22;
+      border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px;
+      min-height: 42px;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #f4a62a70; border-color: var(--accent); }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; min-width: 0; }
+    .btn {
+      border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px;
+      background: var(--panel-2); color: var(--text); font-weight: 700;
+    }
+    .btn.primary { color: #17212b; background: var(--accent); border-color: var(--accent); }
+    .btn.success { border-color: #347951; background: #214532; }
+    .btn.danger { border-color: #704040; background: #482b2b; }
+    .btn.small { padding: 6px 9px; font-size: .8rem; }
+    .btn:disabled { opacity: .48; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .notice {
+      border: 1px solid #775522; background: #3a2d18; color: #f5d69c;
+      border-radius: 10px; padding: 11px 13px; margin: 12px 0; font-size: .9rem;
+    }
+    .notice.info { border-color: #345b73; background: #1b3342; color: #c2e6fa; }
+    .notice.good { border-color: #347951; background: #1c3829; color: #bcebd0; }
+    .muted { color: var(--muted); }
+    .badge { display: inline-block; border-radius: 999px; padding: 4px 8px; font-size: .75rem; background: #33424e; }
+    .badge.good { background: #214532; color: #a9e8c1; }
+    .badge.warn { background: #4a391d; color: #f5d69c; }
+    .badge.bad { background: #482b2b; color: #ffc0c0; }
+    .list { display: grid; gap: 9px; }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #111a22; border: 1px solid var(--line); border-radius: 10px; padding: 11px;
+    }
+    .list-item strong { display: block; }
+    .list-item small { color: var(--muted); }
+    .list-item .actions { flex-shrink: 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 540px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); font-size: .8rem; }
+    .log-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .log-controls button { flex: 1 1 130px; }
+    .log-canvas-wrap { width: 100%; overflow: hidden; border-radius: 10px; }
+    #logCanvas {
+      display: block; width: 100%; height: 330px; background: #111a22;
+      border: 1px solid var(--line); border-radius: 10px; touch-action: none;
+    }
+    .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .total-box { background: #111a22; padding: 10px; border-radius: 9px; text-align: center; }
+    .total-box strong { display: block; }
+    .total-box small { color: var(--muted); font-size: .72rem; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+    .footer-note { margin-top: 18px; color: var(--muted); font-size: .78rem; text-align: center; }
+    .empty { color: var(--muted); padding: 14px 0; }
+    @media (max-width: 700px) {
+      .app-header { padding: 10px 12px; align-items: flex-start; }
+      .role-control { display: grid; gap: 4px; }
+      .role-control label { font-size: .68rem; }
+      .role-control select { min-width: 120px; padding: 7px; min-height: 38px; }
+      .grid.two, .grid.three { grid-template-columns: 1fr; }
+      .layout { padding: 12px 11px 82px; }
+      .card { padding: 13px; }
+      #logCanvas { height: 300px; }
+      .totals { grid-template-columns: repeat(2, 1fr); }
+      .list-item { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">DL</div>
+      <div><h1>DieselLog</h1><small>ATS &amp; ETS2 VTC driver suite</small></div>
+    </div>
+    <div class="role-control">
+      <label for="roleSelect">Solo Test Role</label>
+      <select id="roleSelect" aria-label="Switch demo role">
+        <option value="owner">VTC Owner</option>
+        <option value="driver">VTC Driver</option>
+        <option value="free">Free Agent</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="layout">
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab active" data-view="home">Overview</button>
+      <button class="tab" data-view="dispatch">Dispatch</button>
+      <button class="tab" data-view="logbook">DOT Logbook</button>
+      <button class="tab" data-view="trips">Trip Logger</button>
+      <button class="tab" data-view="binder">Cab Card Binder</button>
+      <button class="tab" data-view="owner">Owner Dashboard</button>
+      <button class="tab" data-view="settings">Settings</button>
+    </nav>
+
+    <section class="view active" id="view-home">
+      <div class="page-title"><h2>Driver overview</h2><p>Your virtual miles, dispatch, and VTC activity in one place.</p></div>
+      <div id="roleNotice"></div>
+      <div class="grid three">
+        <article class="card"><div class="stat" id="statMiles">0</div><div class="stat-label">Lifetime logged miles</div></article>
+        <article class="card"><div class="stat" id="statTrips">0</div><div class="stat-label">Trips logged</div></article>
+        <article class="card"><div class="stat" id="statVtc">No VTC</div><div class="stat-label">Current VTC</div></article>
+      </div>
+      <div class="grid two" style="margin-top:14px">
+        <article class="card">
+          <h3>VTC access</h3>
+          <div id="membershipPanel"></div>
+          <form id="createVtcForm" style="display:none">
+            <div class="field"><label for="vtcName">Create a VTC</label><input id="vtcName" required maxlength="40" placeholder="e.g. Western Atlas Logistics"></div>
+            <div class="field"><label for="vtcTag">Callsign / tag</label><input id="vtcTag" required maxlength="5" placeholder="WAL"></div>
+            <button class="btn primary" type="submit">Create VTC</button>
+          </form>
+          <form id="applyForm" style="display:none">
+            <div class="field"><label for="applyVtc">Apply to a VTC</label><select id="applyVtc" required></select></div>
+            <div class="field"><label for="applyNote">Application note</label><textarea id="applyNote" placeholder="Tell the VTC about yourself"></textarea></div>
+            <button class="btn primary" type="submit">Submit application</button>
+          </form>
+        </article>
+        <article class="card">
+          <h3>Driver progress leaderboard</h3>
+          <div id="leaderboardHome"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="view-dispatch">
+      <div class="page-title"><h2>Dispatch &amp; trailer dispenser</h2><p>Generate a coded trailer ID and keep it reserved for this dispatch.</p></div>
+      <div class="grid two">
+        <article class="card">
+          <h3>New dispatch</h3>
+          <form id="dispatchForm">
+            <div class="field"><label for="pickupCompany">Pickup company</label><input id="pickupCompany" required placeholder="Walmart, Walbert, etc."></div>
+            <div class="row">
+              <div class="field"><label for="pickupCity">Pickup city</label><input id="pickupCity" required placeholder="Minneapolis"></div>
+              <div class="field"><label for="pickupState">State / region</label><input id="pickupState" required maxlength="3" placeholder="MN"></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="dropCompany">Delivery company</label><input id="dropCompany" placeholder="Optional"></div>
+              <div class="field"><label for="dropCity">Delivery city</label><input id="dropCity" placeholder="Optional"></div>
+            </div>
+            <div class="field"><label for="convoyDrivers">Multi-Driver Group Convoy (optional)</label><input id="convoyDrivers" placeholder="Driver names, separated by commas"></div>
+            <button class="btn primary" type="submit">Generate &amp; lock trailer</button>
+          </form>
+        </article>
+        <article class="card">
+          <h3>Active trailer lock</h3>
+          <div id="activeDispatch"><p class="empty">No active dispatch. Generate one to assign a trailer ID.</p></div>
+        </article>
+      </div>
+      <article class="card" style="margin-top:14px">
+        <h3>Recent dispatches</h3><div id="dispatchList" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-logbook">
+      <div class="page-title"><h2>24-hour DOT paper logbook</h2><p>Touch or click and drag on the graph. Changes snap to 15-minute increments.</p></div>
+      <div class="notice info">Digital recreation for simulation and recordkeeping. This is not an official DOT record or substitute for a certified ELD.</div>
+      <div class="grid two">
+        <article class="card">
+          <h3>Driver &amp; trip details</h3>
+          <form id="logDetailsForm">
+            <div class="row">
+              <div class="field"><label for="logDate">Log date</label><input id="logDate" type="date"></div>
+              <div class="field"><label for="logTruck">Truck number</label><input id="logTruck" placeholder="e.g. 104"></div>
+            </div>
+            <div class="field"><label for="logBols">BOL / shipment numbers</label><input id="logBols" placeholder="BOL-12345"></div>
+            <div class="field"><label for="logRemarks">Remarks / locations</label><textarea id="logRemarks" placeholder="Fuel stop, pickup, delivery, inspection..."></textarea></div>
+            <button class="btn primary" type="submit">Save log details</button>
+          </form>
+        </article>
+        <article class="card">
+          <h3>Status selection</h3>
+          <p class="muted">Choose a status, then drag across the grid to mark your day.</p>
+          <div class="log-controls">
+            <button class="btn" type="button" data-status="Off Duty"><span class="swatch" style="background:#8c9aa5"></span>Off Duty</button>
+            <button class="btn" type="button" data-status="Sleeper"><span class="swatch" style="background:#9c7ce0"></span>Sleeper</button>
+            <button class="btn" type="button" data-status="Driving"><span class="swatch" style="background:#e87850"></span>Driving</button>
+            <button class="btn" type="button" data-status="On Duty"><span class="swatch" style="background:#58b7d4"></span>On Duty</button>
+            <button class="btn" type="button" id="clearLog">Clear day</button>
+          </div>
+          <div id="selectedStatus" class="muted">Selected: Off Duty</div>
+        </article>
+      </div>
+      <article class="card" style="margin-top:14px">
+        <h3>24-hour duty grid</h3>
+        <div class="log-canvas-wrap"><canvas id="logCanvas" aria-label="24-hour duty status grid"></canvas></div>
+        <div class="totals" id="logTotals"></div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn primary" id="submitLog" type="button">Submit logbook</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="view" id="view-trips">
+      <div class="page-title"><h2>Manual trip logger</h2><p>Record completed runs and track shared driver progress in this browser.</p></div>
+      <div class="grid two">
+        <article class="card">
+          <h3>Log a trip</h3>
+          <form id="tripForm">
+            <div class="field"><label for="tripDriver">Driver name</label><input id="tripDriver" required placeholder="Your driver name"></div>
+            <div class="row">
+              <div class="field"><label for="tripGame">Game</label><select id="tripGame"><option>American Truck Simulator</option><option>Euro Truck Simulator 2</option></select></div>
+              <div class="field"><label for="tripMiles">Distance (miles)</label><input id="tripMiles" type="number" min="1" step="1" required></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="tripFrom">Origin</label><input id="tripFrom" required placeholder="City, State"></div>
+              <div class="field"><label for="tripTo">Destination</label><input id="tripTo" required placeholder="City, State"></div>
+            </div>
+            <div class="field"><label for="tripCargo">Cargo / notes</label><input id="tripCargo" placeholder="Optional cargo description"></div>
+            <button class="btn primary" type="submit">Submit trip</button>
+          </form>
+        </article>
+        <article class="card"><h3>Shared driver progress leaderboard</h3><div id="leaderboardTrips"></div></article>
+      </div>
+      <article class="card" style="margin-top:14px">
+        <h3>Recent trips</h3><div id="tripList" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-binder">
+      <div class="page-title"><h2>Digital DOT cab card binder</h2><p>Keep your virtual truck and document details together.</p></div>
+      <div class="grid two">
+        <article class="card">
+          <h3>Add a cab card</h3>
+          <form id="cabForm">
+            <div class="row">
+              <div class="field"><label for="cabTruck">Truck number</label><input id="cabTruck" required placeholder="e.g. 104"></div>
+              <div class="field"><label for="cabMake">Make / model</label><input id="cabMake" required placeholder="Kenworth W900"></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="cabPlate">Plate / unit ID</label><input id="cabPlate" placeholder="Optional"></div>
+              <div class="field"><label for="cabExpires">Review / expiry date</label><input id="cabExpires" type="date"></div>
+            </div>
+            <div class="field"><label for="cabNotes">Notes</label><textarea id="cabNotes" placeholder="Insurance, registration, equipment notes..."></textarea></div>
+            <button class="btn primary" type="submit">Save cab card</button>
+          </form>
+        </article>
+        <article class="card"><h3>My cab cards</h3><div id="cabList" class="list"></div></article>
+      </div>
+    </section>
+
+    <section class="view" id="view-owner">
+      <div class="page-title"><h2>VTC owner dashboard</h2><p>Review applications and assign permanent truck numbers to approved drivers.</p></div>
+      <div id="ownerAccess"></div>
+      <div class="grid two">
+        <article class="card"><h3>Driver applications</h3><div id="applicationList" class="list"></div></article>
+        <article class="card">
+          <h3>Assign permanent truck number</h3>
+          <form id="assignTruckForm">
+            <div class="field"><label for="assignDriver">Approved driver</label><select id="assignDriver" required></select></div>
+            <div class="field"><label for="assignNumber">Permanent truck number</label><input id="assignNumber" required placeholder="e.g. WAL-104"></div>
+            <button class="btn primary" type="submit">Assign number</button>
+          </form>
+          <div id="assignedDrivers" class="list" style="margin-top:12px"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <div class="page-title"><h2>Settings &amp; data</h2><p>Configure Discord notifications and manage this device's demo data.</p></div>
+      <div class="grid two">
+        <article class="card">
+          <h3>Discord webhook notifications</h3>
+          <p class="muted">If configured, DieselLog sends a formatted notification when a form or log is submitted. The URL is stored only in this browser.</p>
+          <form id="webhookForm">
+            <div class="field"><label for="webhookUrl">Discord webhook URL</label><input id="webhookUrl" type="url" placeholder="https://discord.com/api/webhooks/..."></div>
+            <button class="btn primary" type="submit">Save webhook</button>
+          </form>
+          <div id="webhookStatus" class="muted" style="margin-top:10px"></div>
+        </article>
+        <article class="card">
+          <h3>Local demo data</h3>
+          <p class="muted">Demo data is saved in this browser with localStorage. The leaderboard is shared only within this browser profile; it is not a real-time multi-user service.</p>
+          <button class="btn danger" id="resetData" type="button">Reset all DieselLog data</button>
+        </article>
+      </div>
+    </section>
+
+    <div class="footer-note">DieselLog is an independent community utility. It is not affiliated with SCS Software or an official DOT logging system.</div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const KEY = "diesellog-v1";
+      const STATUS = ["Off Duty", "Sleeper", "Driving", "On Duty"];
+      const COLORS = {
+        "Off Duty": "#8c9aa5",
+        "Sleeper": "#9c7ce0",
+        "Driving": "#e87850",
+        "On Duty": "#58b7d4"
+      };
+      const blank = () => ({
+        role: "owner", userName: "Driver", membership: null, vtcs: [],
+        applications: [], trips: [], dispatches: [], activeDispatchId: null,
+        cabCards: [], truckAssignments: [], log: {
+          date: new Date().toISOString().slice(0, 10), truck: "", bols: "", remarks: "",
+          slots: Array(96).fill("Off Duty")
+        }, webhook: ""
+      });
+
+      let data;
+      try {
+        data = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}"));
+      } catch {
+        data = blank();
+      }
+      data.log = Object.assign(blank().log, data.log || {});
+      if (!Array.isArray(data.log.slots) || data.log.slots.length !== 96) data.log.slots = Array(96).fill("Off Duty");
+      ["vtcs", "applications", "trips", "dispatches", "cabCards", "truckAssignments"].forEach(k => {
+        if (!Array.isArray(data[k])) data[k] = [];
+      });
+
+      const $ = id => document.getElementById(id);
+      const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+      const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+      const notify = async (title, description, fields = []) => {
+        if (!data.webhook) return;
+        try {
+          const response = await fetch(data.webhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: "DieselLog",
+              embeds: [{
+                title: title.slice(0, 256),
+                description: description.slice(0, 3500),
+                color: 16017450,
+                fields: fields.slice(0, 25).map(f => ({
+                  name: String(f.name).slice(0, 256),
+                  value: String(f.value || "—").slice(0, 1024),
+                  inline: !!f.inline
+                })),
+                footer: { text: "DieselLog • VTC driver suite" },
+                timestamp: new Date().toISOString()
+              }]
+            })
+          });
+          if (!response.ok) throw new Error("Webhook returned " + response.status);
+          toast("Discord notification sent.");
+        } catch (error) {
+          toast("Saved locally; Discord notification failed. Check webhook URL and network.", true);
+          console.warn("DieselLog webhook:", error);
+        }
+      };
+      let toastTimer;
+      function toast(message, error = false) {
+        let el = $("toast");
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "toast";
+          el.setAttribute("role", "status");
+          Object.assign(el.style, {
+            position: "fixed", left: "50%", bottom: "18px", transform: "translateX(-50%)",
+            zIndex: "20", maxWidth: "90vw", background: "#202d38", border: "1px solid #33424e",
+            borderRadius: "10px", padding: "11px 15px", boxShadow: "0 6px 24px #0008"
+          });
+          document.body.appendChild(el);
+        }
+        el.style.borderColor = error ? "#e87979" : "#59c28a";
+        el.textContent = message;
+        el.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+      }
+
+      function currentVtc() {
+        return data.vtcs.find(v => v.id === data.membership) || null;
+      }
+      function isOwner() {
+        const vtc = currentVtc();
+        return !!vtc && vtc.owner === data.userName;
+      }
+      function showView(name) {
+        document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+        document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+        if (name === "logbook") drawLog();
+      }
+      document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+      function render() {
+        $("roleSelect").value = data.role;
+        $("statMiles").textContent = data.trips.reduce((sum, t) => sum + Number(t.miles || 0), 0).toLocaleString();
+        $("statTrips").textContent = data.trips.length;
+        $("statVtc").textContent = currentVtc()?.name || "No VTC";
+
+        const vtc = currentVtc();
+        $("roleNotice").innerHTML = !vtc
+          ? '<div class="notice info">You are not in a VTC. Create one as an owner or apply to one as a free agent.</div>'
+          : `<div class="notice good">Signed in as <strong>${esc(data.userName)}</strong> in <strong>${esc(vtc.name)}</strong> · ${esc(data.role === "owner" ? "VTC Owner" : "VTC Driver")}</div>`;
+
+        $("membershipPanel").innerHTML = vtc
+          ? `<p>You are currently attached to <strong>${esc(vtc.name)}</strong> (${esc(vtc.tag)}). The one-VTC-only rule is active: you must leave before joining or creating another VTC.</p>
+             <button class="btn danger" type="button" id="leaveVtc">Leave this VTC</button>`
+          : `<p>You are not currently a member of a VTC. You may join one VTC at a time.</p>`;
+        $("createVtcForm").style.display = (!vtc && data.role === "owner") ? "block" : "none";
+        $("applyForm").style.display = (!vtc && data.role !== "owner") ? "block" : "none";
+        $("applyVtc").innerHTML = data.vtcs.length
+          ? data.vtcs.map(v => `<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.tag)})</option>`).join("")
+          : '<option value="">No VTCs available yet</option>';
+        const leave = $("leaveVtc");
+        if (leave) leave.addEventListener("click", () => {
+          if (!confirm("Leave your current VTC?")) return;
+          const previous = currentVtc();
+          data.membership = null;
+          data.role = "free";
+          save(); render();
+          notify("Driver left VTC", `${data.userName} left ${previous?.name || "a VTC"}.`);
+        });
+
+        renderLeaderboard($("leaderboardHome"), 5);
+        renderLeaderboard($("leaderboardTrips"));
+        renderDispatches();
+        renderTrips();
+        renderCabCards();
+        renderOwner();
+        $("webhookUrl").value = data.webhook || "";
+        $("webhookStatus").textContent = data.webhook ? "Webhook configured on this device." : "No webhook configured.";
+        syncLogFields();
+      }
+
+      $("roleSelect").addEventListener("change", event => {
+        const next = event.target.value;
+        if (data.membership && next === "free") {
+          if (!confirm("Switching to Free Agent will leave your current VTC. Continue?")) {
+            event.target.value = data.role;
+            return;
+          }
+          data.membership = null;
+        } else if (data.membership && next !== "free") {
+          toast("You are already in one VTC. Leave it before switching VTC roles.", true);
+          event.target.value = data.role;
+          return;
+        }
+        data.role = next;
+        save(); render();
+        notify("Solo test role changed", `${data.userName} selected ${next === "owner" ? "VTC Owner" : next === "driver" ? "VTC Driver" : "Free Agent"}.`);
+      });
+
+      $("createVtcForm").addEventListener("submit", event => {
+        event.preventDefault();
+        if (data.membership) return toast("One-VTC-only rule: leave your current VTC first.", true);
+        const name = $("vtcName").value.trim();
+        const tag = $("vtcTag").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+        if (!name || !tag) return toast("Enter a VTC name and a valid tag.", true);
+        const vtc = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), name, tag, owner: data.userName, createdAt: new Date().toISOString() };
+        data.vtcs.push(vtc);
+        data.membership = vtc.id;
+        data.role = "owner";
+        save(); event.target.reset(); render();
+        notify("VTC created", `${data.userName} created ${name} (${tag}).`, [{ name: "Owner", value: data.userName }]);
+        toast("VTC created. You are its owner.");
+      });
+
+      $("applyForm").addEventListener("submit", event => {
+        event.preventDefault();
+        if (data.membership) return toast("One-VTC-only rule: leave your current VTC first.", true);
+        const vtc = data.vtcs.find(v => v.id === $("applyVtc").value);
+        if (!vtc) return toast("There are no VTCs available to apply to.", true);
+        const existing = data.applications.find(a => a.vtcId === vtc.id && a.driver === data.userName && a.status === "Pending");
+        if (existing) return toast("You already have a pending application to this VTC.", true);
+        const app = { id: String(Date.now()), vtcId: vtc.id, driver: data.userName, note: $("applyNote").value.trim(), status: "Pending", createdAt: new Date().toISOString() };
+        data.applications.push(app);
+        save(); event.target.reset(); render();
+        notify("New VTC driver application", `${app.driver} applied to ${vtc.name}.`, [{ name: "Application note", value: app.note || "No note provided" }]);
+        toast("Application submitted.");
+      });
+
+      function renderLeaderboard(target, limit = 100) {
+        const totals = {};
+        data.trips.forEach(t => {
+          const name = t.driver || "Driver";
+          totals[name] = (totals[name] || 0) + Number(t.miles || 0);
+        });
+        const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, limit);
+        target.innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>Driver</th><th>Miles</th></tr></thead><tbody>${rows.map(([name, miles], i) => `<tr><td>${i + 1}</td><td>${esc(name)}</td><td>${miles.toLocaleString()}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">No trips logged yet. Submit a trip to start the leaderboard.</p>';
+      }
+
+      function abbreviation(company) {
+        const words = company.trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return "XXX";
+        let result = words.length > 1 ? words.map(w => w[0]).join("") : words[0].slice(0, 3);
+        return result.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3).padEnd(3, "X");
+      }
+      function stateCode(value) {
+        return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "XX";
+      }
+      $("dispatchForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const company = $("pickupCompany").value.trim();
+        const city = $("pickupCity").value.trim();
+        const state = stateCode($("pickupState").value);
+        const prefix = `${abbreviation(company)}-${state}`;
+        const count = data.dispatches.filter(d => d.id.startsWith(prefix + "-")).length + 1;
+        const id = `${prefix}-${String(400 + count).padStart(3, "0")}`;
+        const convoy = $("convoyDrivers").value.split(",").map(s => s.trim()).filter(Boolean);
+        const dispatch = {
+          id, company, city, state, dropCompany: $("dropCompany").value.trim(),
+          dropCity: $("dropCity").value.trim(), convoy, locked: true,
+          createdAt: new Date().toISOString(), driver: data.userName
+        };
+        data.dispatches.unshift(dispatch);
+        data.activeDispatchId = id;
+        save(); event.target.reset(); renderDispatches();
+        notify("Dispatch created — trailer locked", `${id} is reserved for ${data.userName}.`, [
+          { name: "Pickup", value: `${company} · ${city}, ${state}`, inline: true },
+          { name: "Delivery", value: `${dispatch.dropCompany || "Unspecified"} · ${dispatch.dropCity || "Unspecified"}`, inline: true },
+          { name: "Convoy drivers", value: convoy.join(", ") || "Solo" }
+        ]);
+        toast(`Trailer ${id} generated and locked.`);
+      });
+
+      function renderDispatches() {
+        const active = data.dispatches.find(d => d.id === data.activeDispatchId);
+        $("activeDispatch").innerHTML = active
+          ? `<div class="notice good"><strong style="font-size:1.35rem">${esc(active.id)}</strong><br>LOCKED · ${esc(active.company)} — ${esc(active.city)}, ${esc(active.state)}<br><small>Driver: ${esc(active.driver)}${active.convoy.length ? " · Convoy: " + esc(active.convoy.join(", ")) : ""}</small></div>
+             <button class="btn" type="button" id="releaseTrailer">Release trailer lock</button>`
+          : '<p class="empty">No active dispatch. Generate one to assign a trailer ID.</p>';
+        const release = $("releaseTrailer");
+        if (release) release.addEventListener("click", () => {
+          const item = data.dispatches.find(d => d.id === data.activeDispatchId);
+          if (!item) return;
+          item.locked = false;
+          data.activeDispatchId = null;
+          save(); renderDispatches();
+          notify("Trailer lock released", `${item.id} was released by ${data.userName}.`);
+        });
+        $("dispatchList").innerHTML = data.dispatches.length
+          ? data.dispatches.slice(0, 15).map(d => `<div class="list-item"><div><strong>${esc(d.id)} <span class="badge ${d.locked ? "warn" : ""}">${d.locked ? "Locked" : "Released"}</span></strong><small>${esc(d.company)} · ${esc(d.city)}, ${esc(d.state)}${d.convoy.length ? " · Convoy: " + esc(d.convoy.join(", ")) : ""}</small></div></div>`).join("")
+          : '<p class="empty">No dispatches yet.</p>';
+      }
+
+      $("tripForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const trip = {
+          id: String(Date.now()), driver: $("tripDriver").value.trim(),
+          game: $("tripGame").value, miles: Number($("tripMiles").value),
+          from: $("tripFrom").value.trim(), to: $("tripTo").value.trim(),
+          cargo: $("tripCargo").value.trim(), date: new Date().toISOString()
+        };
+        if (!trip.miles || trip.miles < 1) return toast("Enter a trip distance greater than zero.", true);
+        data.userName = trip.driver;
+        data.trips.unshift(trip);
+        save(); event.target.reset(); render();
+        notify("Trip submitted", `${trip.driver} logged ${trip.miles.toLocaleString()} miles.`, [
+          { name: "Route", value: `${trip.from} → ${trip.to}`, inline: true },
+          { name: "Game", value: trip.game, inline: true },
+          { name: "Cargo", value: trip.cargo || "Not specified", inline: true }
+        ]);
+        toast("Trip logged.");
+      });
+
+      function renderTrips() {
+        $("tripList").innerHTML = data.trips.length ? data.trips.slice(0, 20).map(t =>
+          `<div class="list-item"><div><strong>${esc(t.from)} → ${esc(t.to)}</strong><small>${esc(t.driver)} · ${esc(t.game)} · ${Number(t.miles).toLocaleString()} mi${t.cargo ? " · " + esc(t.cargo) : ""}</small></div><span class="badge">${new Date(t.date).toLocaleDateString()}</span></div>`
+        ).join("") : '<p class="empty">No trips logged yet.</p>';
+      }
+
+      $("cabForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const card = {
+          id: String(Date.now()), truck: $("cabTruck").value.trim(), make: $("cabMake").value.trim(),
+          plate: $("cabPlate").value.trim(), expires: $("cabExpires").value, notes: $("cabNotes").value.trim()
+        };
+        data.cabCards.unshift(card);
+        save(); event.target.reset(); renderCabCards();
+        notify("Cab card saved", `${data.userName} added truck ${card.truck} to their cab card binder.`, [
+          { name: "Make / model", value: card.make, inline: true },
+          { name: "Plate / unit", value: card.plate || "Not specified", inline: true },
+          { name: "Review date", value: card.expires || "Not specified", inline: true }
+        ]);
+        toast("Cab card saved.");
+      });
+      function renderCabCards() {
+        $("cabList").innerHTML = data.cabCards.length ? data.cabCards.map(c =>
+          `<div class="list-item"><div><strong>Truck ${esc(c.truck)} · ${esc(c.make)}</strong><small>${c.plate ? "Plate/unit: " + esc(c.plate) + " · " : ""}${c.expires ? "Review: " + esc(c.expires) : "No review date"}${c.notes ? "<br>" + esc(c.notes) : ""}</small></div><button class="btn danger small" data-delete-cab="${esc(c.id)}" type="button">Remove</button></div>`
+        ).join("") : '<p class="empty">Your binder is empty.</p>';
+        document.querySelectorAll("[data-delete-cab]").forEach(button => button.addEventListener("click", () => {
+          const card = data.cabCards.find(c => c.id === button.dataset.deleteCab);
+          data.cabCards = data.cabCards.filter(c => c.id !== button.dataset.deleteCab);
+          save(); renderCabCards();
+          if (card) notify("Cab card removed", `Truck ${card.truck} was removed from ${data.userName}'s binder.`);
+        }));
+      }
+
+      function renderOwner() {
+        const vtc = currentVtc();
+        const allowed = !!vtc && vtc.owner === data.userName;
+        $("ownerAccess").innerHTML = allowed
+          ? `<div class="notice good">Owner controls for <strong>${esc(vtc.name)}</strong> (${esc(vtc.tag)}).</div>`
+          : '<div class="notice info">Owner dashboard is available to the owner of your current VTC. In Solo Test mode, switch to VTC Owner and create a VTC to try it.</div>';
+        $("applicationList").innerHTML = allowed
+          ? (() => {
+              const apps = data.applications.filter(a => a.vtcId === vtc.id);
+              return apps.length ? apps.map(a => `<div class="list-item"><div><strong>${esc(a.driver)} <span class="badge ${a.status === "Approved" ? "good" : a.status === "Denied" ? "bad" : "warn"}">${esc(a.status)}</span></strong><small>${esc(a.note || "No application note")} · ${new Date(a.createdAt).toLocaleDateString()}</small></div>${a.status === "Pending" ? `<div class="actions"><button type="button" class="btn success small" data-app-action="Approved" data-app-id="${esc(a.id)}">Approve</button><button type="button" class="btn danger small" data-app-action="Denied" data-app-id="${esc(a.id)}">Deny</button></div>` : ""}</div>`).join("") : '<p class="empty">No applications for this VTC.</p>';
+            })()
+          : '<p class="empty">No owner applications to show.</p>';
+        document.querySelectorAll("[data-app-action]").forEach(button => button.addEventListener("click", () => {
+          const app = data.applications.find(a => a.id === button.dataset.appId);
+          if (!app || !allowed) return;
+          app.status = button.dataset.appAction;
+          if (app.status === "Approved") {
+            const alreadyMember = data.membership === app.vtcId;
+            if (!alreadyMember) app.status = "Approved — awaiting driver join";
+          }
+          save(); renderOwner();
+          notify(`VTC application ${app.status.toLowerCase()}`, `${app.driver}'s application to ${vtc.name} was marked ${app.status}.`);
+          toast(`Application marked ${app.status}.`);
+        }));
+
+        const approved = allowed ? data.applications.filter(a => a.vtcId === vtc.id && a.status.startsWith("Approved")) : [];
+        $("assignDriver").innerHTML = approved.length
+          ? approved.map(a => `<option value="${esc(a.driver)}">${esc(a.driver)}</option>`).join("")
+          : '<option value="">No approved drivers</option>';
+        $("assignTruckForm").querySelector("button").disabled = !allowed || approved.length === 0;
+        const assignments = allowed ? data.truckAssignments.filter(a => a.vtcId === vtc.id) : [];
+        $("assignedDrivers").innerHTML = assignments.length
+          ? assignments.map(a => `<div class="list-item"><div><strong>${esc(a.driver)} · ${esc(a.number)}</strong><small>Permanent truck number</small></div></div>`).join("")
+          : '<p class="empty">No permanent truck numbers assigned.</p>';
+      }
+      $("assignTruckForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const vtc = currentVtc();
+        if (!isOwner()) return toast("Only the VTC owner can assign truck numbers.", true);
+        const driver = $("assignDriver").value;
+        const number = $("assignNumber").value.trim();
+        if (!driver || !number) return toast("Choose an approved driver and enter a truck number.", true);
+        const old = data.truckAssignments.find(a => a.vtcId === vtc.id && a.driver === driver);
+        if (old) old.number = number;
+        else data.truckAssignments.push({ vtcId: vtc.id, driver, number });
+        save(); event.target.reset(); renderOwner();
+        notify("Permanent truck number assigned", `${driver} has been assigned ${number} by ${data.userName}.`, [{ name: "VTC", value: vtc.name }]);
+        toast("Truck number assigned.");
+      });
+
+      function syncLogFields() {
+        $("logDate").value = data.log.date || new Date().toISOString().slice(0, 10);
+        $("logTruck").value = data.log.truck || "";
+        $("logBols").value = data.log.bols || "";
+        $("logRemarks").value = data.log.remarks || "";
+        updateTotals();
+      }
+      $("logDetailsForm").addEventListener("submit", event => {
+        event.preventDefault();
+        data.log.date = $("logDate").value;
+        data.log.truck = $("logTruck").value.trim();
+        data.log.bols = $("logBols").value.trim();
+        data.log.remarks = $("logRemarks").value.trim();
+        save();
+        notify("DOT log details saved", `${data.userName} saved the 24-hour log details.`, [
+          { name: "Date", value: data.log.date, inline: true },
+          { name: "Truck", value: data.log.truck || "Not specified", inline: true },
+          { name: "BOL / shipment", value: data.log.bols || "Not specified" },
+          { name: "Remarks", value: data.log.remarks || "None" }
+        ]);
+        toast("Log details saved.");
+      });
+      let selectedStatus = "Off Duty";
+      document.querySelectorAll("[data-status]").forEach(button => button.addEventListener("click", () => {
+        selectedStatus = button.dataset.status;
+        $("selectedStatus").textContent = "Selected: " + selectedStatus;
+        document.querySelectorAll("[data-status]").forEach(b => b.classList.toggle("primary", b === button));
+      }));
+      $("clearLog").addEventListener("click", () => {
+        if (!confirm("Clear all duty statuses for this day?")) return;
+        data.log.slots = Array(96).fill("Off Duty");
+        save(); drawLog(); updateTotals();
+      });
+      $("submitLog").addEventListener("click", () => {
+        save();
+        const totals = Object.fromEntries(STATUS.map(s => [s, data.log.slots.filter(x => x === s).length / 4]));
+        notify("24-hour logbook submitted", `${data.userName} submitted a digital simulation log for ${data.log.date}.`, [
+          ...STATUS.map(s => ({ name: s, value: `${totals[s].toFixed(2)} hours`, inline: true })),
+          { name: "Truck / BOL", value: `${data.log.truck || "No truck"} · ${data.log.bols || "No BOL"}` },
+          { name: "Remarks", value: data.log.remarks || "None" }
+        ]);
+        toast("Logbook submitted.");
+      });
+
+      const canvas = $("logCanvas");
+      const ctx = canvas.getContext("2d");
+      const LEFT = 76, RIGHT = 12, TOP = 28, BOTTOM = 22;
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawLog();
+      }
+      function drawLog() {
+        if (!canvas || !canvas.clientWidth) return;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#111a22"; ctx.fillRect(0, 0, w, h);
+        const chartW = w - LEFT - RIGHT, chartH = h - TOP - BOTTOM;
+        const rowH = chartH / 4, slotW = chartW / 96;
+        const labels = ["Off Duty", "Sleeper", "Driving", "On Duty"];
+        ctx.font = "11px system-ui"; ctx.textBaseline = "middle";
+        for (let r = 0; r < 4; r++) {
+          const y = TOP + r * rowH;
+          ctx.fillStyle = "#edf2f5"; ctx.textAlign = "left";
+          ctx.fillText(labels[r], 8, y + rowH / 2);
+          ctx.strokeStyle = "#52616d"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(LEFT, y); ctx.lineTo(w - RIGHT, y); ctx.stroke();
+          for (let hr = 0; hr <= 24; hr++) {
+            const x = LEFT + (hr / 24) * chartW;
+            ctx.strokeStyle = hr % 6 === 0 ? "#52616d" : "#293742";
+            ctx.beginPath(); ctx.moveTo(x, TOP); ctx.lineTo(x, TOP + chartH); ctx.stroke();
+            if (r === 0 && hr < 24) {
+              ctx.fillStyle = "#9eacb7"; ctx.textAlign = "center";
+              ctx.fillText(String(hr).padStart(2, "0"), x + (hr === 0 ? 2 : 0), 13);
+            }
+          }
+        }
+        ctx.strokeStyle = "#52616d"; ctx.beginPath(); ctx.moveTo(LEFT, TOP + chartH); ctx.lineTo(w - RIGHT, TOP + chartH); ctx.stroke();
+        // 15-minute duty marks.
+        for (let i = 0; i < 96; i++) {
+          const row = labels.indexOf(data.log.slots[i]);
+          const x = LEFT + (i + .5) * slotW;
+          const y = TOP + row * rowH + rowH / 2;
+          ctx.strokeStyle = COLORS[data.log.slots[i]];
+          ctx.lineWidth = Math.max(2, Math.min(4, slotW * 0.8));
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + slotW, y); ctx.stroke();
+        }
+      }
+      function paintFromPointer(event) {
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left, y = event.clientY - rect.top;
+        const chartW = rect.width - LEFT - RIGHT, chartH = rect.height - TOP - BOTTOM;
+        if (x < LEFT || x > rect.width - RIGHT || y < TOP || y > TOP + chartH) return;
+        const index = Math.max(0, Math.min(95, Math.floor((x - LEFT) / chartW * 96)));
+        const row = Math.max(0, Math.min(3, Math.floor((y - TOP) / (chartH / 4))));
+        const status = STATUS[row];
+        // Drag paints the row under the pointer; selected state button provides a single-status paint mode.
+        data.log.slots[index] = selectedStatus || status;
+        drawLog(); updateTotals();
+      }
+      let drawing = false;
+      canvas.addEventListener("pointerdown", event => {
+        drawing = true; canvas.setPointerCapture(event.pointerId); paintFromPointer(event);
+      });
+      canvas.addEventListener("pointermove", event => { if (drawing) paintFromPointer(event); });
+      canvas.addEventListener("pointerup", () => { drawing = false; save(); });
+      canvas.addEventListener("pointercancel", () => { drawing = false; save(); });
+      function updateTotals() {
+        const totals = Object.fromEntries(STATUS.map(s => [s, data.log.slots.filter(x => x === s).length / 4]));
+        $("logTotals").innerHTML = STATUS.map(s => `<div class="total-box"><strong><span class="swatch" style="background:${COLORS[s]}"></span>${totals[s].toFixed(2)}h</strong><small>${s}</small></div>`).join("");
+      }
+      window.addEventListener("resize", resizeCanvas);
+      new ResizeObserver(resizeCanvas).observe(canvas);
+
+      $("webhookForm").addEventListener("submit", event => {
+        event.preventDefault();
+        data.webhook = $("webhookUrl").value.trim();
+        save();
+        $("webhookStatus").textContent = data.webhook ? "Webhook saved on this device." : "Webhook removed.";
+        toast(data.webhook ? "Webhook saved." : "Webhook cleared.");
+      });
+      $("resetData").addEventListener("click", () => {
+        if (!confirm("Reset all DieselLog data saved in this browser? This cannot be undone.")) return;
+        localStorage.removeItem(KEY);
+        data = blank();
+        save(); render(); drawLog();
+        toast("DieselLog demo data reset.");
+      });
+
+      // The demo identity is editable through the trip logger. Keeping this helper visible
+      // makes the standalone prototype usable without a separate account system.
+      const identityHint = document.createElement("div");
+      identityHint.className = "notice info";
+      identityHint.innerHTML = 'Demo identity: <strong id="identityName"></strong> <button class="btn small" id="renameDriver" type="button" style="margin-left:8px">Change name</button>';
+      $("roleNotice").appendChild(identityHint);
+      $("identityName").textContent = data.userName;
+      $("renameDriver").addEventListener("click", () => {
+        const name = prompt("Enter your demo driver name:", data.userName);
+        if (!name || !name.trim()) return;
+        const oldName = data.userName;
+        data.userName = name.trim().slice(0, 40);
+        data.vtcs.forEach(v => { if (v.owner === oldName) v.owner = data.userName; });
+        save(); render();
+        notify("Demo driver name changed", `${oldName} is now ${data.userName}.`);
+      });
+
+      // Improve canvas interaction: click/drag paints the selected status; status buttons set the brush.
+      $("selectedStatus").textContent = "Selected: " + selectedStatus;
+      document.querySelector('[data-status="Off Duty"]').classList.add("primary");
+
+      render();
+      requestAnimationFrame(resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
