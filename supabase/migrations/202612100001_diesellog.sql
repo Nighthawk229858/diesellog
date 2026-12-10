@@ -1,4 +1,5 @@
 -- DieselLog VTC portal: Supabase Auth-backed data model and row-level security.
+-- Safe to rerun after a partial application of this migration.
 -- Apply in the Supabase SQL Editor. Never put a service-role key in the browser.
 
 create extension if not exists pgcrypto;
@@ -110,7 +111,6 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
--- Keep owner membership consistent without allowing clients to self-assign roles.
 create or replace function public.add_vtc_owner_membership()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -119,16 +119,19 @@ begin
   return new;
 end;
 $$;
+
 create or replace function public.add_member_after_approval()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.status = 'Approved' and old.status is distinct from new.status then
     insert into public.vtc_memberships (vtc_id, user_id, role)
-    values (new.vtc_id, new.user_id, 'member');
+    values (new.vtc_id, new.user_id, 'member')
+    on conflict (user_id) do nothing;
   end if;
   return new;
 end;
 $$;
+
 create or replace function public.protect_application_identity()
 returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -150,7 +153,7 @@ declare
   safe_handle text;
 begin
   requested_handle := lower(coalesce(new.raw_user_meta_data ->> 'handle', split_part(new.email, '@', 1), 'driver'));
-  safe_handle := left(regexp_replace(requested_handle, '[^a-z0-9_-]', '', 'g'), 24);
+  safe_handle := left(regexp_replace(requested_handle, '[^a-z0-9_-]', '', 'g'), 17);
   if length(safe_handle) < 2 then safe_handle := 'driver'; end if;
   insert into public.profiles (id, display_name, handle)
   values (
@@ -161,6 +164,14 @@ begin
   return new;
 end;
 $$;
+
+-- Drop first so a retry after partial execution does not fail on existing triggers.
+drop trigger if exists profiles_touch_updated_at on public.profiles;
+drop trigger if exists vtcs_touch_updated_at on public.vtcs;
+drop trigger if exists applications_touch_updated_at on public.vtc_applications;
+drop trigger if exists vtcs_create_owner_membership on public.vtcs;
+drop trigger if exists applications_add_membership on public.vtc_applications;
+drop trigger if exists auth_user_create_profile on auth.users;
 
 create trigger profiles_touch_updated_at before update on public.profiles
   for each row execute function public.touch_updated_at();
@@ -183,14 +194,36 @@ alter table public.completed_jobs enable row level security;
 alter table public.expenses enable row level security;
 alter table public.safety_reports enable row level security;
 
--- Profiles are private to their owner; email addresses are never copied here.
+-- Drop policies first so the script may safely be rerun after a completed or partial run.
+drop policy if exists "Users can read their own profile" on public.profiles;
+drop policy if exists "Users can update their own profile" on public.profiles;
+drop policy if exists "Authenticated users can view VTCs" on public.vtcs;
+drop policy if exists "Users can create their own VTC" on public.vtcs;
+drop policy if exists "Owners can update their VTC" on public.vtcs;
+drop policy if exists "Owners can delete their VTC" on public.vtcs;
+drop policy if exists "Users and owners can view memberships" on public.vtc_memberships;
+drop policy if exists "Owners can add members to their VTC" on public.vtc_memberships;
+drop policy if exists "Owners or the member can remove membership" on public.vtc_memberships;
+drop policy if exists "Applicants and VTC owners can view applications" on public.vtc_applications;
+drop policy if exists "Users can apply to a VTC" on public.vtc_applications;
+drop policy if exists "VTC owners can decide applications" on public.vtc_applications;
+drop policy if exists "Applicants can withdraw pending applications" on public.vtc_applications;
+drop policy if exists "Members can view VTC jobs" on public.completed_jobs;
+drop policy if exists "Members can submit their own jobs" on public.completed_jobs;
+drop policy if exists "Owners can delete VTC jobs" on public.completed_jobs;
+drop policy if exists "Members can view VTC expenses" on public.expenses;
+drop policy if exists "Members can submit their own expenses" on public.expenses;
+drop policy if exists "Owners can delete VTC expenses" on public.expenses;
+drop policy if exists "Members can view VTC safety reports" on public.safety_reports;
+drop policy if exists "Members can submit their own safety reports" on public.safety_reports;
+drop policy if exists "Owners can delete VTC safety reports" on public.safety_reports;
+
 create policy "Users can read their own profile" on public.profiles
   for select to authenticated using (id = (select auth.uid()));
 create policy "Users can update their own profile" on public.profiles
   for update to authenticated using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
 
--- Signed-in users can discover VTCs; only the authenticated owner can edit their own.
 create policy "Authenticated users can view VTCs" on public.vtcs
   for select to authenticated using (true);
 create policy "Users can create their own VTC" on public.vtcs
@@ -208,7 +241,8 @@ create policy "Owners can add members to their VTC" on public.vtc_memberships
     role = 'member' and public.is_vtc_owner(vtc_id)
     and exists (
       select 1 from public.vtc_applications a
-      where a.vtc_id = vtc_id and a.user_id = user_id and a.status = 'Approved'
+      where a.vtc_id = vtc_memberships.vtc_id
+        and a.user_id = vtc_memberships.user_id and a.status = 'Approved'
     )
   );
 create policy "Owners or the member can remove membership" on public.vtc_memberships
@@ -248,7 +282,6 @@ create policy "Members can submit their own safety reports" on public.safety_rep
 create policy "Owners can delete VTC safety reports" on public.safety_reports
   for delete to authenticated using (public.is_vtc_owner(vtc_id));
 
--- The browser uses only the publishable/anon key; database access is constrained by RLS.
 grant usage on schema public to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.vtcs to authenticated;
