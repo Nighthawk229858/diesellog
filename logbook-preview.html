@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17212b">
+  <title>DieselLog — Logbook Preview</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10171e;--panel:#19232d;--panel2:#202d38;--line:#35434f;--text:#edf2f5;--muted:#a5b0ba;--accent:#f4a62a;--off:#a4afb8;--sleeper:#a889ef;--driving:#ed845c;--onduty:#65b8d2;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}button,input,select,textarea{font:inherit}button{cursor:pointer}.top{position:sticky;top:0;z-index:3;background:#17212b;border-bottom:1px solid var(--line);padding:14px max(16px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;font-size:1.15rem}.brand small{display:block;color:var(--muted);font-size:.78rem;font-weight:500}.wrap{max-width:1100px;padding:18px 14px 60px;margin:auto}.title h1{font-size:1.55rem;margin:0 0 5px}.title p,.muted{color:var(--muted);margin:0}.notice{border:1px solid #345b73;background:#1b3342;color:#c2e6fa;border-radius:11px;padding:12px 14px;margin:14px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-top:14px}.card h2{font-size:1.08rem;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.field{display:grid;gap:5px;min-width:0}.field label{font-size:.82rem;color:var(--muted)}input,select,textarea{width:100%;min-height:43px;background:#111a22;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 11px}textarea{min-height:78px;resize:vertical}.field.full{grid-column:1/-1}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:10px 14px;font-weight:700}.btn.primary{background:var(--accent);border-color:var(--accent);color:#18212a}.btn.subtle{font-weight:600}.controls{display:flex;flex-wrap:wrap;gap:8px}.brush{min-width:calc(50% - 4px);text-align:left}.brush.active{outline:2px solid var(--accent);border-color:var(--accent)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}.off{background:var(--off)}.sleeper{background:var(--sleeper)}.driving{background:var(--driving)}.onduty{background:var(--onduty)}.graph-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.graph-help{font-size:.85rem;color:var(--muted);margin:-4px 0 12px}.graph-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#111a22;padding:8px;touch-action:pan-y}.graph-scroll svg{display:block;width:100%;min-width:670px;height:auto;touch-action:none}.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.total{background:#111a22;padding:12px;border-radius:10px}.total strong{font-size:1.1rem;display:block}.total small{color:var(--muted)}.total .dot{width:11px;height:11px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions .btn{flex:1}.remarks-list{display:grid;gap:8px}.remark-row{display:grid;grid-template-columns:130px 1fr auto;gap:8px}.remark-row button{border:1px solid var(--line);border-radius:8px;background:#482b2b;color:#ffc0c0;padding:0 10px}.statusline{font-size:.85rem;color:var(--muted);margin-top:8px}.toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:5;background:#202d38;border:1px solid #59c28a;border-radius:10px;padding:11px 15px;max-width:92vw;box-shadow:0 6px 24px #0008}.hidden{display:none!important}.signature{font-family:"Brush Script MT",cursive;font-size:1.3rem}.footer{font-size:.78rem;color:var(--muted);text-align:center;margin:18px 0}@media(max-width:720px){.top{align-items:flex-start}.wrap{padding:14px 11px 50px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.two{grid-template-columns:1fr}.card{padding:13px}.totals{grid-template-columns:repeat(2,1fr)}.remark-row{grid-template-columns:1fr 1fr}.remark-row input:nth-child(2){grid-column:1/-1;grid-row:2}.remark-row button{grid-column:2;grid-row:1}.actions{position:sticky;bottom:8px;background:#10171edc;padding:8px 0}.title h1{font-size:1.35rem}}@media print{ :root{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#fff;--line:#bbb;--text:#111;--muted:#444}body{background:#fff;color:#111}.top{position:static;background:#fff;color:#111;border-color:#aaa}.card{break-inside:avoid;background:#fff;border-color:#aaa}.notice,.controls,.actions,.footer,.no-print{display:none!important}.graph-scroll{overflow:visible;background:#fff;border-color:#888}.graph-scroll svg{min-width:0;width:100%}input,select,textarea{background:#fff;color:#111;border-color:#aaa}.wrap{max-width:none;padding:0}.total{background:#fff;border:1px solid #aaa}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="brand">DieselLog <small>24-hour simulation logbook preview</small></div><button class="btn subtle no-print" id="printBtn" type="button">Print / Save PDF</button></header>
+  <main class="wrap">
+    <div class="title"><h1>Driver’s daily log</h1><p>More readable on mobile, with driver/truck details, a shifted start time, notes, and calculated duty totals.</p></div>
+    <div class="notice">For ATS/ETS2 simulation and personal practice only. This is not an official DOT record or certified ELD. A 7:00 AM start shifts the displayed 24-hour timeline; it does not calculate legal driving limits.</div>
+
+    <section class="card">
+      <h2>Driver, vehicle &amp; day</h2>
+      <div class="grid">
+        <div class="field"><label for="driver">Driver’s full name</label><input id="driver" autocomplete="name" placeholder="Driver name"></div>
+        <div class="field"><label for="logDate">Log date</label><input id="logDate" type="date"></div>
+        <div class="field"><label for="cycle">Cycle</label><select id="cycle"><option>70 hours / 8 days</option><option>60 hours / 7 days</option></select></div>
+        <div class="field"><label for="startHour">Graph start time</label><select id="startHour"></select></div>
+        <div class="field"><label for="truck">Truck number</label><input id="truck" placeholder="Truck #"></div>
+        <div class="field"><label for="trailer">Trailer number</label><input id="trailer" placeholder="Trailer #"></div>
+        <div class="field"><label for="startOdo">Starting odometer</label><input id="startOdo" type="number" min="0" step="0.1" placeholder="0"></div>
+        <div class="field"><label for="endOdo">Ending odometer</label><input id="endOdo" type="number" min="0" step="0.1" placeholder="0"></div>
+        <div class="field"><label for="distance">Total distance today</label><input id="distance" readonly placeholder="Auto-calculated"></div>
+        <div class="field full"><label for="terminal">Home terminal name &amp; address</label><input id="terminal" placeholder="Terminal name, city, state"></div>
+        <div class="field"><label for="bol">BOL / shipping document</label><input id="bol" placeholder="BOL or manifest #"></div>
+        <div class="field"><label for="shipper">Shipper / commodity</label><input id="shipper" placeholder="Shipper and cargo"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="graph-head"><h2 style="margin-bottom:8px">Duty status graph</h2><span class="muted" id="rangeLabel"></span></div>
+      <p class="graph-help">Pick a status, then drag horizontally to draw a line. Each movement snaps to 15 minutes. On the graph, hour labels are spaced for readability.</p>
+      <div class="grid two">
+        <div>
+          <div class="controls" id="brushes">
+            <button type="button" class="btn brush active" data-brush="Off Duty"><span class="dot off"></span>Off Duty</button>
+            <button type="button" class="btn brush" data-brush="Sleeper"><span class="dot sleeper"></span>Sleeper</button>
+            <button type="button" class="btn brush" data-brush="Driving"><span class="dot driving"></span>Driving</button>
+            <button type="button" class="btn brush" data-brush="On Duty"><span class="dot onduty"></span>On Duty</button>
+          </div>
+          <div class="actions no-print"><button class="btn" id="clearBtn" type="button">Clear day</button><button class="btn" id="fillOffBtn" type="button">Set all Off Duty</button></div>
+          <div class="statusline" id="selectedLabel">Selected: Off Duty</div>
+        </div>
+        <div class="field"><label for="driverSignature">Driver signature (typed)</label><input id="driverSignature" placeholder="Type your name to sign"><small class="muted">Simulation signature only.</small></div>
+      </div>
+      <div class="graph-scroll" style="margin-top:14px"><svg id="graph" viewBox="0 0 1000 390" role="img" aria-label="24-hour duty status graph"></svg></div>
+      <div class="totals" id="totals"></div>
+      <div class="actions no-print"><button class="btn primary" id="submitBtn" type="button">Save daily log</button></div>
+    </section>
+
+    <section class="card">
+      <h2>Remarks &amp; locations</h2>
+      <p class="graph-help">Add a timestamp and location/event, such as pickup, delivery, fuel, inspection, or rest stop.</p>
+      <div id="remarks" class="remarks-list"></div>
+      <div class="actions no-print"><button class="btn" id="addRemark" type="button">＋ Add remark</button></div>
+    </section>
+    <div class="footer">Saved on this device only. DieselLog is independent and not affiliated with SCS Software or an official DOT logging system.</div>
+  </main>
+  <div id="toast" class="toast hidden" role="status"></div>
+<script>
+(() => {
+  const KEY = 'diesellog-logbook-preview-v1';
+  const names = ['Off Duty','Sleeper','Driving','On Duty'];
+  const colors = {'Off Duty':'#a4afb8','Sleeper':'#a889ef','Driving':'#ed845c','On Duty':'#65b8d2'};
+  const fresh = () => ({driver:'',date:new Date().toISOString().slice(0,10),cycle:'70 hours / 8 days',startHour:7,truck:'',trailer:'',startOdo:'',endOdo:'',terminal:'',bol:'',shipper:'',signature:'',slots:Array(96).fill('Off Duty'),remarks:[]});
+  let log = fresh(), brush = 'Off Duty', drawing = false, previousIndex = null;
+  try { log = {...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch {}
+  if (!Array.isArray(log.slots) || log.slots.length !== 96) log.slots = Array(96).fill('Off Duty');
+  if (!Array.isArray(log.remarks)) log.remarks = [];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const save = () => localStorage.setItem(KEY, JSON.stringify(log));
+  let toastTimer;
+  function toast(message){const el=$('toast');el.textContent=message;el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),2500)}
+  const startSelect = $('startHour');
+  for(let h=0;h<24;h++){const opt=document.createElement('option');opt.value=h;opt.textContent=`${String(h).padStart(2,'0')}:00`;startSelect.appendChild(opt)}
+  const fields = ['driver','date','cycle','startHour','truck','trailer','startOdo','endOdo','terminal','bol','shipper','signature'];
+  function loadFields(){fields.forEach(k=>{if(log[k] !== undefined) $(k).value=log[k]});updateDistance()}
+  function collectFields(){fields.forEach(k=>log[k]=$(k).value);}
+  function updateDistance(){const a=parseFloat($('startOdo').value),b=parseFloat($('endOdo').value);$('distance').value=Number.isFinite(a)&&Number.isFinite(b)&&b>=a?(b-a).toFixed(1):''}
+  fields.forEach(k=>$(k).addEventListener('input',()=>{if(k==='startOdo'||k==='endOdo')updateDistance();if(k==='startHour')render();collectFields();save()}));
+  $('cycle').addEventListener('change',()=>{collectFields();save()});
+  function timeForSlot(i){const minutes=(Number(log.startHour||0)*60+i*15)%1440;return `${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`}
+  function render(){
+    const svg=$('graph'),x0=160,x1=980,y0=54,y1=360,w=x1-x0,h=(y1-y0)/4;
+    const start=Number($('startHour').value || log.startHour || 0);log.startHour=start;
+    $('rangeLabel').textContent=`24 hours · starts ${String(start).padStart(2,'0')}:00`;
+    let out=`<rect x="0" y="0" width="1000" height="390" rx="8" fill="#111a22"/>`;
+    for(let r=0;r<4;r++){
+      const y=y0+r*h;
+      out+=`<text x="12" y="${y+h/2+5}" fill="#edf2f5" font-size="18" font-family="system-ui">${names[r]}</text>`;
+      out+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#50606c" stroke-width="1.5"/>`;
+    }
+    out+=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#50606c" stroke-width="1.5"/>`;
+    for(let hour=0;hour<=24;hour++){
+      const x=x0+w*hour/24, major=hour%3===0 || hour===24;
+      out+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${major?'#52616d':'#293742'}" stroke-width="${major?1.5:1}"/>`;
+      if(major){const clock=(start+hour)%24;out+=`<text x="${x}" y="34" fill="#a5b0ba" font-size="13" text-anchor="${hour===0?'start':hour===24?'end':'middle'}" font-family="system-ui">${String(clock).padStart(2,'0')}:00</text>`}
+    }
+    const slotW=w/96;
+    // Draw connected, quarter-hour snapped status line and vertical transitions.
+    let prev=log.slots[0];
+    for(let i=0;i<96;i++){
+      const status=log.slots[i] || 'Off Duty', row=names.indexOf(status), x=x0+i*slotW, yc=y0+row*h+h/2;
+      if(i && status!==prev){const py=y0+names.indexOf(prev)*h+h/2;out+=`<line x1="${x}" y1="${py}" x2="${x}" y2="${yc}" stroke="${colors[status]}" stroke-width="4"/>`}
+      out+=`<line x1="${x}" y1="${yc}" x2="${x+slotW+0.5}" y2="${yc}" stroke="${colors[status]}" stroke-width="4"/>`;
+      prev=status;
+    }
+    out+=`<rect id="plotArea" x="${x0}" y="${y0}" width="${w}" height="${h*4}" fill="transparent"/>`;
+    svg.innerHTML=out;
+    svg.querySelector('#plotArea').addEventListener('pointerdown',onDown);
+    svg.querySelector('#plotArea').addEventListener('pointermove',onMove);
+    svg.querySelector('#plotArea').addEventListener('pointerup',onUp);
+    svg.querySelector('#plotArea').addEventListener('pointercancel',onUp);
+    updateTotals();
+  }
+  function pointerIndex(e){const svg=$('graph'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());return Math.max(0,Math.min(95,Math.floor((p.x-160)/(820/96))))}
+  function paint(e){const i=pointerIndex(e);if(previousIndex!==null&&Math.abs(i-previousIndex)>1){const step=i>previousIndex?1:-1;for(let j=previousIndex+step;j!==i;j+=step)log.slots[j]=brush}log.slots[i]=brush;previousIndex=i;render()}
+  function onDown(e){drawing=true;previousIndex=null;e.target.setPointerCapture?.(e.pointerId);paint(e)}
+  function onMove(e){if(drawing)paint(e)}
+  function onUp(){if(!drawing)return;drawing=false;previousIndex=null;save()}
+  function updateTotals(){const counts=Object.fromEntries(names.map(s=>[s,log.slots.filter(v=>v===s).length/4]));$('totals').innerHTML=names.map(s=>`<div class="total"><strong><span class="dot" style="background:${colors[s]}"></span>${counts[s].toFixed(2)}h</strong><small>${s}</small></div>`).join('')}
+  document.querySelectorAll('[data-brush]').forEach(btn=>btn.addEventListener('click',()=>{brush=btn.dataset.brush;document.querySelectorAll('[data-brush]').forEach(b=>b.classList.toggle('active',b===btn));$('selectedLabel').textContent=`Selected: ${brush}`}));
+  $('clearBtn').addEventListener('click',()=>{if(confirm('Clear all 24 hours?')){log.slots=Array(96).fill('Off Duty');save();render()}});
+  $('fillOffBtn').addEventListener('click',()=>{log.slots=Array(96).fill('Off Duty');save();render();toast('All 24 hours set to Off Duty.')});
+  function renderRemarks(){const host=$('remarks');host.innerHTML=log.remarks.length?log.remarks.map((r,i)=>`<div class="remark-row"><input aria-label="Remark time" type="time" data-time="${i}" value="${esc(r.time||'')}" step="900"><input aria-label="Remark" data-text="${i}" placeholder="Location or event" value="${esc(r.text||'')}"><button type="button" data-remove="${i}" aria-label="Remove remark">Remove</button></div>`).join(''):'<p class="muted">No remarks yet.</p>';
+    host.querySelectorAll('[data-time],[data-text]').forEach(el=>el.addEventListener('input',()=>{const i=Number(el.dataset.time??el.dataset.text);if(el.dataset.time!==undefined)log.remarks[i].time=el.value;else log.remarks[i].text=el.value;save()}));
+    host.querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click',()=>{log.remarks.splice(Number(el.dataset.remove),1);save();renderRemarks()}));}
+  $('addRemark').addEventListener('click',()=>{log.remarks.push({time:timeForSlot(0),text:''});save();renderRemarks()});
+  $('submitBtn').addEventListener('click',()=>{collectFields();save();toast('Daily simulation log saved on this device.')});
+  $('printBtn').addEventListener('click',()=>window.print());
+  $('startHour').addEventListener('change',()=>{collectFields();render();save()});
+  loadFields();render();renderRemarks();
+})();
+</script>
+</body>
+</html>
